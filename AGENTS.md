@@ -1,3 +1,7 @@
+## 交付前格式化
+
+修改 Python 文件后，在交付前从仓库根目录运行 `make format`。
+
 ## Agent skills
 
 ### Issue tracker

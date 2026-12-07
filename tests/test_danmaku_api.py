@@ -53,7 +53,9 @@ def test_danmaku_reports_invalid_voice_or_rate(
     param: str,
     value: str,
 ) -> None:
-    response = client.get("/danmaku/tts", query_string={"text": "无效设置", param: value})
+    response = client.get(
+        "/danmaku/tts", query_string={"text": "无效设置", param: value}
+    )
 
     assert response.status_code == 400
     assert param in response.get_data(as_text=True)
@@ -67,7 +69,9 @@ def test_danmaku_requires_substituted_text(
     response = client.get(f"/danmaku/tts{query}")
 
     assert response.status_code == 400
-    assert ("$TTSTEXT" if "TTSTEXT" in query else "text") in response.get_data(as_text=True)
+    assert ("$TTSTEXT" if "TTSTEXT" in query else "text") in response.get_data(
+        as_text=True
+    )
     assert edge_requests == []
 
 
