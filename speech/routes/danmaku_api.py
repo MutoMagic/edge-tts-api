@@ -40,7 +40,10 @@ def tts_proxy() -> ResponseReturnValue:
         return "voice 参数必须是有效的音色短名，例如 yunxi。", 400
     rate = request.args.get("rate", VOICE_RATE)
     if re.fullmatch(r"[+-][0-9]+%", rate) is None:
-        return "rate 参数必须是带符号的整数百分比，例如 +20%（URL 编码为 %2B20%25）。", 400
+        return (
+            "rate 参数必须是带符号的整数百分比，例如 +20%（URL 编码为 %2B20%25）。",
+            400,
+        )
 
     try:
         audio = synthesize(text, voice, rate)

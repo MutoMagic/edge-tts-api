@@ -30,7 +30,12 @@ def assert_openai_error(
     assert response.status_code == status
     error = response.get_json()["error"]
     assert isinstance(error["message"], str) and error["message"]
-    assert error == {"message": error["message"], "type": error_type, "param": param, "code": code}
+    assert error == {
+        "message": error["message"],
+        "type": error_type,
+        "param": param,
+        "code": code,
+    }
 
 
 def test_read_aloud_can_check_the_models_endpoint(client: FlaskClient) -> None:
@@ -39,7 +44,9 @@ def test_read_aloud_can_check_the_models_endpoint(client: FlaskClient) -> None:
     assert response.status_code == 200
     assert response.get_json() == {
         "object": "list",
-        "data": [{"id": "tts-1", "object": "model", "created": 0, "owned_by": "edge-tts"}],
+        "data": [
+            {"id": "tts-1", "object": "model", "created": 0, "owned_by": "edge-tts"}
+        ],
     }
     assert response.headers["Access-Control-Allow-Origin"] == READ_ALOUD_ORIGIN
     assert "Origin" in response.vary
@@ -48,7 +55,9 @@ def test_read_aloud_can_check_the_models_endpoint(client: FlaskClient) -> None:
 def test_read_aloud_can_request_mp3_with_a_full_edge_voice_name(
     client: FlaskClient, edge_requests: list[tuple[str, str, str]]
 ) -> None:
-    response = client.post("/v1/audio/speech", json=READ_ALOUD_REQUEST, headers=READ_ALOUD_HEADERS)
+    response = client.post(
+        "/v1/audio/speech", json=READ_ALOUD_REQUEST, headers=READ_ALOUD_HEADERS
+    )
 
     assert response.status_code == 200
     assert response.mimetype == "audio/mpeg"
@@ -62,7 +71,10 @@ def test_read_aloud_can_request_mp3_with_a_full_edge_voice_name(
     [("alloy", "unsupported_value"), ("yunxi", "unsupported_value"), ("", None)],
 )
 def test_openai_requires_a_full_edge_voice_name(
-    client: FlaskClient, edge_requests: list[tuple[str, str, str]], voice: str, code: str | None
+    client: FlaskClient,
+    edge_requests: list[tuple[str, str, str]],
+    voice: str,
+    code: str | None,
 ) -> None:
     response = client.post(
         "/v1/audio/speech",
@@ -75,13 +87,23 @@ def test_openai_requires_a_full_edge_voice_name(
     assert edge_requests == []
 
 
-@pytest.mark.parametrize(("speed", "rate"), [(0.25, "-75%"), (1.2, "+20%"), (4, "+300%")])
+@pytest.mark.parametrize(
+    ("speed", "rate"), [(0.25, "-75%"), (1.2, "+20%"), (4, "+300%")]
+)
 def test_openai_converts_speed_and_defaults_to_mp3(
-    client: FlaskClient, edge_requests: list[tuple[str, str, str]], speed: float, rate: str
+    client: FlaskClient,
+    edge_requests: list[tuple[str, str, str]],
+    speed: float,
+    rate: str,
 ) -> None:
     response = client.post(
         "/v1/audio/speech",
-        json={"model": "tts-1", "input": "测试播放速度", "voice": "en-US-JennyNeural", "speed": speed},
+        json={
+            "model": "tts-1",
+            "input": "测试播放速度",
+            "voice": "en-US-JennyNeural",
+            "speed": speed,
+        },
     )
 
     assert response.status_code == 200
@@ -110,14 +132,18 @@ def test_openai_rejects_unsupported_request_values(
     value: object,
     code: str | None,
 ) -> None:
-    response = client.post("/v1/audio/speech", json={**READ_ALOUD_REQUEST, param: value})
+    response = client.post(
+        "/v1/audio/speech", json={**READ_ALOUD_REQUEST, param: value}
+    )
 
     assert_openai_error(response, param=param, code=code)
     assert edge_requests == []
 
 
 def test_openai_reports_invalid_json(client: FlaskClient) -> None:
-    response = client.post("/v1/audio/speech", data="{", content_type="application/json")
+    response = client.post(
+        "/v1/audio/speech", data="{", content_type="application/json"
+    )
 
     assert_openai_error(response)
 
@@ -144,7 +170,10 @@ def test_read_aloud_preflight(
     assert response.status_code == 200
     assert response.headers["Access-Control-Allow-Origin"] == READ_ALOUD_ORIGIN
     assert method in response.headers["Access-Control-Allow-Methods"]
-    assert response.headers["Access-Control-Allow-Headers"] == "Authorization, Content-Type"
+    assert (
+        response.headers["Access-Control-Allow-Headers"]
+        == "Authorization, Content-Type"
+    )
     assert "Origin" in response.vary
 
 
@@ -158,7 +187,10 @@ def test_openai_cors_varies_by_origin(client: FlaskClient) -> None:
 
 @pytest.mark.parametrize(
     ("upstream_status", "status", "error_type", "code"),
-    [(429, 429, "rate_limit_error", "rate_limit_exceeded"), (503, 502, "server_error", None)],
+    [
+        (429, 429, "rate_limit_error", "rate_limit_exceeded"),
+        (503, 502, "server_error", None),
+    ],
 )
 def test_openai_reports_edge_errors_and_allows_a_retry(
     client: FlaskClient,
@@ -179,7 +211,9 @@ def test_openai_reports_edge_errors_and_allows_a_retry(
     payload = {**READ_ALOUD_REQUEST, "input": f"合成失败后重试 {upstream_status}"}
     with monkeypatch.context() as upstream:
         upstream.setattr(edge_tts.Communicate, "stream", interrupted_stream)
-        response = client.post("/v1/audio/speech", json=payload, headers=READ_ALOUD_HEADERS)
+        response = client.post(
+            "/v1/audio/speech", json=payload, headers=READ_ALOUD_HEADERS
+        )
 
     assert_openai_error(response, status=status, error_type=error_type, code=code)
     assert response.headers["Access-Control-Allow-Origin"] == READ_ALOUD_ORIGIN

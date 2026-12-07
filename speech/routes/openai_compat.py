@@ -23,6 +23,7 @@ SPEECH_REQUEST_FIELDS = {
 }
 READ_ALOUD_ORIGIN = "chrome-extension://hdhinadidafjejdhmfkjgnolgimiaplp"
 
+
 @openai_compat.after_app_request
 def allow_read_aloud(response: Response) -> Response:
     if request.path.startswith("/v1/"):
@@ -76,7 +77,9 @@ def create_speech() -> ResponseReturnValue:
         payload if payload is not None else request.get_data(as_text=True),
     )
     if not isinstance(payload, dict):
-        return openai_error("请将 Content-Type 设为 application/json，并发送 JSON 对象。")
+        return openai_error(
+            "请将 Content-Type 设为 application/json，并发送 JSON 对象。"
+        )
 
     for field in payload:
         if field not in SPEECH_REQUEST_FIELDS:
